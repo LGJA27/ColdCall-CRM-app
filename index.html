@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Cold Call CRM</title>
+<style>
+  :root {
+    --bg: #0E1410;
+    --surface: #161D18;
+    --surface-2: #1E2722;
+    --line: #2B3630;
+    --text: #EDF2EE;
+    --text-dim: #8FA399;
+    --accent: #FF7A45;
+    --accent-dim: #C9582A;
+    --win: #4ADE80;
+    --lead: #38BDF8;
+    --lost50: #FBBF24;
+    --lost75: #F87171;
+    --contact: #C9A14A;
+    --radius: 14px;
+    --mono: 'JetBrains Mono', 'SF Mono', monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* Header */
+  .topbar {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+
+  .topbar .brand {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .topbar h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    position: sticky;
+    top: 73px;
+    z-index: 9;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 11px 0;
+    text-align: center;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text-dim);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #1A0E08;
+    border-color: var(--accent);
+  }
+
+  /* Main content */
+  main {
+    flex: 1;
+    padding: 18px 20px 100px;
+  }
+
+  .panel {
+    display: none;
+    animation: fadeIn 0.25s ease;
+  }
+  .panel.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Field groups */
+  .field {
+    margin-bottom: 16px;
+  }
+
+  .field label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-dim);
+    margin-bottom: 7px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .field label .req {
+    color: var(--accent);
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  input[type="text"],
+  input[type="tel"],
+  input[type="date"],
+  input[type="time"],
+  textarea,
+  select {
+    width: 100%;
+    padding: 14px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 16px;
+    font-family: inherit;
+    transition: border-color 0.15s ease, background 0.15s ease;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  input::placeholder, textarea::placeholder { color: #5C6B62; }
+
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 90px;
+    line-height: 1.5;
+  }
+
+  /* custom select arrow */
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath d='M1 1L7 7L13 1' stroke='%238FA399' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    padding-right: 40px;
+  }
+
+  /* Status pills shown as colored dots in select via data attr - fallback simple */
+  .status-LEAD { color: var(--lead); }
+  .status-CONTACT-MADE { color: var(--contact); }
+  .status-WIN { color: var(--win); }
+  .status-50-LOST { color: var(--lost50); }
+  .status-75-LOST { color: var(--lost75); }
+
+  /* Checkbox row */
+  .check-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .check-card {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-dim);
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+
+  .check-card.checked {
+    border-color: var(--accent);
+    background: rgba(255, 122, 69, 0.1);
+    color: var(--text);
+  }
+
+  .check-card .box {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+
+  .check-card.checked .box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .check-card .box svg {
+    opacity: 0;
+    transition: opacity 0.1s ease;
+  }
+  .check-card.checked .box svg { opacity: 1; }
+
+  /* Collapsible "more fields" */
+  .more-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    cursor: pointer;
+    border-top: 1px solid var(--line);
+    margin-top: 6px;
+    color: var(--text-dim);
+    font-size: 14px;
+    font-weight: 600;
+    user-select: none;
+  }
+
+  .more-toggle .chev {
+    transition: transform 0.2s ease;
+  }
+  .more-toggle.open .chev {
+    transform: rotate(180deg);
+  }
+
+  .more-fields {
+    display: none;
+    padding-top: 6px;
+  }
+  .more-fields.open { display: block; animation: fadeIn 0.2s ease; }
+
+  /* Autocomplete */
+  .autocomplete-wrap {
+    position: relative;
+  }
+
+  .autocomplete-results {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 20;
+    display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  .autocomplete-results.open { display: block; }
+
+  .autocomplete-item {
+    padding: 13px 14px;
+    font-size: 15px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .autocomplete-item:last-child { border-bottom: none; }
+  .autocomplete-item:active, .autocomplete-item.highlight {
+    background: var(--surface);
+  }
+  .autocomplete-item .name { font-weight: 600; }
+  .autocomplete-item .id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-left: 8px;
+  }
+
+  .autocomplete-empty {
+    padding: 13px 14px;
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  .selected-client {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--accent);
+    background: rgba(255, 122, 69, 0.08);
+    margin-top: 10px;
+  }
+  .selected-client.show { display: flex; }
+  .selected-client .name { font-weight: 700; font-size: 15px; }
+  .selected-client .id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .selected-client .clear {
+    color: var(--text-dim);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* Submit button (sticky) */
+  .submit-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 14px 20px;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg) 70%, transparent);
+    z-index: 15;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 17px;
+    border-radius: var(--radius);
+    border: none;
+    background: var(--accent);
+    color: #1A0E08;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+    letter-spacing: 0.01em;
+  }
+
+  .submit-btn:active { transform: scale(0.98); }
+  .submit-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .submit-btn.loading {
+    position: relative;
+    color: transparent;
+  }
+  .submit-btn.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 18px; height: 18px;
+    margin: -9px 0 0 -9px;
+    border: 2px solid rgba(26,14,8,0.3);
+    border-top-color: #1A0E08;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 16px;
+    left: 20px;
+    right: 20px;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 100;
+    transform: translateY(-120%);
+    transition: transform 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .toast.show { transform: translateY(0); }
+  .toast.success { border-color: var(--win); }
+  .toast.error { border-color: var(--lost75); }
+  .toast .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .toast.success .dot { background: var(--win); }
+  .toast.error .dot { background: var(--lost75); }
+
+  /* Config notice */
+  .config-banner {
+    margin: 0 0 16px;
+    padding: 13px 14px;
+    border-radius: var(--radius);
+    border: 1px dashed var(--lost75);
+    background: rgba(248, 113, 113, 0.08);
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+  .config-banner code {
+    font-family: var(--mono);
+    color: var(--lost75);
+    font-size: 12px;
+  }
+
+  /* small helper text */
+  .hint {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    line-height: 1.4;
+  }
+
+  /* visually hidden but accessible */
+  .visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+  }
+</style>
+</head>
+<body>
+
+  <div class="toast" id="toast">
+    <div class="dot"></div>
+    <span id="toastMsg"></span>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">// cold call list</div>
+    <h1>Field Log</h1>
+  </header>
+
+  <nav class="tabs">
+    <div class="tab active" data-panel="prospect" id="tabProspect">New Prospect</div>
+    <div class="tab" data-panel="followup" id="tabFollowup">Follow-up</div>
+  </nav>
+
+  <main>
+    <div id="configBanner" class="config-banner" style="display:none;">
+      <strong>Setup needed:</strong> open <code>app.js</code> and set <code>SCRIPT_URL</code> to your Apps Script Web App URL. See the setup instructions you were given.
+    </div>
+
+    <!-- NEW PROSPECT PANEL -->
+    <section class="panel active" id="panel-prospect">
+      <form id="prospectForm" autocomplete="off">
+
+        <div class="field">
+          <label for="p-name"><span class="req">●</span> Name</label>
+          <input type="text" id="p-name" name="Name" placeholder="e.g. Rest. O Polar" required />
+        </div>
+
+        <div class="field">
+          <label for="p-status"><span class="req">●</span> Status</label>
+          <select id="p-status" name="Status" required>
+            <option value="">Select status…</option>
+            <option value="LEAD">LEAD</option>
+            <option value="CONTACT MADE">CONTACT MADE</option>
+            <option value="WIN">WIN</option>
+            <option value="50% LOST">50% LOST</option>
+            <option value="75% LOST">75% LOST</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="p-contact"><span class="req">●</span> Contact Number</label>
+          <input type="tel" id="p-contact" name="Contact Number" placeholder="e.g. 291614433" required />
+        </div>
+
+        <div class="field">
+          <label for="p-comments"><span class="req">●</span> Comments</label>
+          <textarea id="p-comments" name="Comments" placeholder="Notes from the call…" required></textarea>
+        </div>
+
+        <div class="more-toggle" id="moreToggle">
+          <span>More fields (optional)</span>
+          <svg class="chev" width="14" height="8" viewBox="0 0 14 8" fill="none"><path d="M1 1L7 7L13 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+
+        <div class="more-fields" id="moreFields">
+          <div class="field">
+            <label for="p-title">Title</label>
+            <select id="p-title" name="Title">
+              <option value="">—</option>
+              <option value="Owner">Owner</option>
+              <option value="Manager">Manager</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="p-responsivel">Responsável</label>
+            <input type="text" id="p-responsivel" name="Responsivel" placeholder="e.g. Sr. Daniel Teixeira" />
+          </div>
+
+          <div class="field">
+            <label for="p-phone">Phone Number</label>
+            <input type="tel" id="p-phone" name="Phone Number" placeholder="e.g. (+351) 910878570" />
+          </div>
+
+          <div class="field">
+            <label for="p-concelho">Concelho</label>
+            <input type="text" id="p-concelho" name="Concelho" placeholder="e.g. Funchal" />
+          </div>
+
+          <div class="field">
+            <label for="p-location">Location</label>
+            <input type="text" id="p-location" name="Location" placeholder="Place / area name" />
+          </div>
+
+          <div class="field">
+            <label for="p-calltime">Call Time</label>
+            <input type="text" id="p-calltime" name="Call Time" placeholder="e.g. 11:00am - 04:00pm" />
+          </div>
+
+          <div class="field">
+            <label for="p-website">Website</label>
+            <select id="p-website" name="Website">
+              <option value="">—</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+              <option value="Facebook">Facebook</option>
+              <option value="Instagram">Instagram</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="p-rate">Rate</label>
+            <select id="p-rate" name="Rate">
+              <option value="">—</option>
+              <option value="★">★</option>
+              <option value="★★">★★</option>
+              <option value="★★★">★★★</option>
+              <option value="★★★★">★★★★</option>
+              <option value="★★★★★">★★★★★</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Flags</label>
+            <div class="check-row">
+              <div class="check-card" id="p-coldcall-card" data-name="Cold Call">
+                <div class="box"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="#1A0E08" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                Cold Call
+              </div>
+              <div class="check-card" id="p-meeting-card" data-name="Meeting">
+                <div class="box"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="#1A0E08" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                Meeting
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="p-date">Date</label>
+            <input type="date" id="p-date" name="Date" />
+          </div>
+
+          <div class="field">
+            <label for="p-time">Time</label>
+            <input type="time" id="p-time" name="Time" />
+          </div>
+        </div>
+
+      </form>
+    </section>
+
+    <!-- FOLLOW-UP PANEL -->
+    <section class="panel" id="panel-followup">
+      <form id="followupForm" autocomplete="off">
+
+        <div class="field">
+          <label for="f-search"><span class="req">●</span> Client</label>
+          <div class="autocomplete-wrap">
+            <input type="text" id="f-search" placeholder="Search by name…" />
+            <div class="autocomplete-results" id="f-results"></div>
+          </div>
+          <div class="selected-client" id="f-selected">
+            <div>
+              <div class="name" id="f-selected-name"></div>
+              <div class="id" id="f-selected-id"></div>
+            </div>
+            <div class="clear" id="f-clear">change</div>
+          </div>
+          <div class="hint" id="f-load-hint">Loading client list…</div>
+        </div>
+
+        <div class="field">
+          <label for="f-status"><span class="req">●</span> Status</label>
+          <select id="f-status" name="Status" required>
+            <option value="">Select status…</option>
+            <option value="LEAD">LEAD</option>
+            <option value="CONTACT MADE">CONTACT MADE</option>
+            <option value="WIN">WIN</option>
+            <option value="50% LOST">50% LOST</option>
+            <option value="75% LOST">75% LOST</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Flags</label>
+          <div class="check-row">
+            <div class="check-card" id="f-coldcall-card" data-name="Cold Call">
+              <div class="box"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="#1A0E08" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              Cold Call
+            </div>
+            <div class="check-card" id="f-meeting-card" data-name="Meeting">
+              <div class="box"><svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L4 7.5L10 1" stroke="#1A0E08" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              Meeting
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-date">Date</label>
+          <input type="date" id="f-date" name="Date" />
+        </div>
+
+        <div class="field">
+          <label for="f-time">Time</label>
+          <input type="time" id="f-time" name="Time" />
+        </div>
+
+        <div class="field">
+          <label for="f-comments"><span class="req">●</span> Comments</label>
+          <textarea id="f-comments" name="Comments" placeholder="What happened on this follow-up…" required></textarea>
+        </div>
+
+      </form>
+    </section>
+  </main>
+
+  <div class="submit-bar">
+    <button class="submit-btn" id="submitBtn">Save Entry</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
